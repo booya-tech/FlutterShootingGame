@@ -5,5 +5,5 @@ import 'package:shooting_game/my_game.dart';
 void main() {
   final MyGame game = MyGame();
   
-  runApp(GameWidget(game: game));
+  runApp(GameWidget(game: game, autofocus: true));
 }

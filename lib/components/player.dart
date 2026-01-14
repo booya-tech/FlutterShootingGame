@@ -24,6 +24,7 @@ class Player extends SpriteAnimationComponent with HasGameReference<MyGame>, Key
   late Timer _explosionTimer;
   late Timer _laserPowerupTimer;
   Shield? activeShield;
+  late String _color;
 
   Player() {
     _explosionTimer = Timer(
@@ -41,6 +42,7 @@ class Player extends SpriteAnimationComponent with HasGameReference<MyGame>, Key
 
   @override
   FutureOr<void> onLoad() async {
+    _color = game.playerColors[game.playerColorIndex];
     animation = await _loadAnimation();
 
     size *= 0.3;
@@ -85,8 +87,8 @@ class Player extends SpriteAnimationComponent with HasGameReference<MyGame>, Key
   Future<SpriteAnimation> _loadAnimation() async {
     return SpriteAnimation.spriteList(
       [
-        await game.loadSprite("player_blue_on0.png"),
-        await game.loadSprite("player_blue_on1.png"),
+        await game.loadSprite("player_${_color}_on0.png"),
+        await game.loadSprite("player_${_color}_on1.png"),
       ],
       stepTime: 0.1,
       loop: true,
@@ -120,6 +122,8 @@ class Player extends SpriteAnimationComponent with HasGameReference<MyGame>, Key
   }
 
   void _fireLaser() {
+    game.audioManager.playSound('fire');
+
     game.add(Laser(position: position.clone() + Vector2(0, -size.y / 2)));
 
     if (_laserPowerupTimer.isRunning()) {
@@ -134,7 +138,7 @@ class Player extends SpriteAnimationComponent with HasGameReference<MyGame>, Key
 
   void _handleDestruction() async {
     animation = SpriteAnimation.spriteList([
-      await game.loadSprite("player_blue_off.png"),
+      await game.loadSprite("player_${_color}_off.png"),
     ], stepTime: double.infinity);
 
     add(ColorEffect(
@@ -152,7 +156,9 @@ class Player extends SpriteAnimationComponent with HasGameReference<MyGame>, Key
 
     add(MoveEffect.by(Vector2(0, 200), EffectController(duration: 3.0)));
 
-    add(RemoveEffect(delay: 4.0));
+    add(RemoveEffect(delay: 4.0, onComplete: () {
+      game.playerDied();
+    },));
 
     _isDestroyed = true;
 
@@ -197,6 +203,7 @@ class Player extends SpriteAnimationComponent with HasGameReference<MyGame>, Key
     if (other is Asteriod) {
       if (activeShield == null) _handleDestruction();
     } else if (other is Pickup) {
+      game.audioManager.playSound('collect');
       other.removeFromParent();
       game.incrementScore(1);
       

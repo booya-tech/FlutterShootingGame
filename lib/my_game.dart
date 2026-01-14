@@ -5,8 +5,8 @@ import 'package:flame/effects.dart';
 import 'package:flame/events.dart';
 import 'package:flame/flame.dart';
 import 'package:flame/game.dart';
-import 'package:flutter/rendering.dart';
 import 'package:shooting_game/components/asteriod.dart';
+import 'package:shooting_game/components/audio_manager.dart';
 import 'package:shooting_game/components/pickup.dart';
 import 'package:shooting_game/components/shoot_button.dart';
 import 'package:shooting_game/components/star.dart';
@@ -22,17 +22,23 @@ class MyGame extends FlameGame with HasKeyboardHandlerComponents, HasCollisionDe
   late ShootButton _shootButton;
   int _score = 0;
   late TextComponent _scoreDisplay;
+  final List<String> playerColors = ["blue", "red", "green", "purple"];
+  int playerColorIndex = 0;
+  late final AudioManager audioManager;
 
   @override
   FutureOr<void> onLoad() async {
     await Flame.device.fullScreen();
     await Flame.device.setPortrait();
 
+    // initialize the audio manager and play music
+    audioManager = AudioManager();
+    await add(audioManager);
+    audioManager.playMusic();
+
     // debugMode = true;
 
     _createStars();
-
-    startGame();
 
     return super.onLoad();
   }
@@ -155,5 +161,49 @@ class MyGame extends FlameGame with HasKeyboardHandlerComponents, HasCollisionDe
     for (int i = 0; i < 50; i++) {
       add(Star()..priority = -10);
     }
+  }
+
+  void playerDied() {
+    overlays.add("GameOver");
+    pauseEngine();
+  }
+
+  void restartGame() {
+    // remove any asteroids and pickups that are still on the screen
+    children.whereType<PositionComponent>().forEach((component) {
+      if (component is Asteriod || component is Pickup) {
+        remove(component);
+      }
+    });
+
+    // reset the asteriod and pick spawners
+    _asteriodSpawner.timer.start();
+    _pickupSpawner.timer.start();
+
+    // reset the score
+    _score = 0;
+    _scoreDisplay.text = "0";
+
+    // create a new player sprite
+    _createPlayer();
+
+    resumeEngine();
+  }
+
+  void quitGame() {
+    // remove everything from the game except the stars
+    children.whereType<PositionComponent>().forEach((component) {
+      if (component is! Star) {
+        remove(component);
+      }
+    });
+
+    remove(_asteriodSpawner);
+    remove(_pickupSpawner);
+
+    // show the title overlay
+    overlays.add("Title");
+
+    resumeEngine();
   }
 }

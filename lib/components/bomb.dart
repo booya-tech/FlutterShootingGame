@@ -13,6 +13,8 @@ class Bomb extends SpriteComponent with HasGameReference<MyGame>, CollisionCallb
 
   @override
   FutureOr<void> onLoad() async {
+    game.audioManager.playSound('fire');
+    
     sprite = await game.loadSprite('bomb.png');
 
     add(CircleHitbox(isSolid: true)); // isSolid is true so the bomb can collide with other objects inside the bomb hit box
